@@ -1,5 +1,6 @@
 package id.ac.upb.asetpinjam.model;
 
+import id.ac.upb.asetpinjam.config.Varian;
 import id.ac.upb.asetpinjam.kontrak.DapatDipinjam;
 
 /**
@@ -81,11 +82,29 @@ public class Aset implements DapatDipinjam {
 
     /** TODO minggu 3: dioverride tiap subclass agar mengembalikan jenis yang benar. */
     public JenisAset getJenis() {
+        if (this instanceof Laptop){
+            return JenisAset.LAPTOP; 
+        }  else if (this instanceof Ruang) {
+            return JenisAset.RUANG;
+        }   else if ( this instanceof AlatLab){
+              return JenisAset.ALAT_LAB;
+        }
         throw new UnsupportedOperationException("TODO minggu 3");
     }
 
     /** TODO minggu 4: denda keterlambatan. Dioverride tiap subclass (aturan di docs/aturan-bisnis.md). */
     public long hitungDenda(int hariTerlambat) {
-        throw new UnsupportedOperationException("TODO minggu 4");
+        return hitungDenda(hariTerlambat, 1);
+        
     }
+    protected long hitungDenda(int hariTerlambat, int pengali) {
+    if (hariTerlambat < 0) {
+        throw new IllegalArgumentException(
+                "Hari keterlambatan tidak boleh negatif");
+    }
+
+    return (long) hariTerlambat * pengali * Varian.aktif().dendaPerHari;  
 }
+
+}
+
