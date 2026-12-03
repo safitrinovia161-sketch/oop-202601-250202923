@@ -6,7 +6,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.model.Laptop;
 import id.ac.upb.asetpinjam.model.Peminjaman;
+import id.ac.upb.asetpinjam.model.StatusPeminjaman;
 
 /**
  * Jadwal peminjaman di memori.
@@ -78,7 +82,23 @@ public class JadwalPeminjaman {
      * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang {@link #kuotaLaptop()} laptop yang
      * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
      */
-    public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+        public void ajukan(Peminjaman baru) {
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(baru.getAset().getKode());
+        }
+        if (baru.getAset() instanceof Laptop
+                && jumlahLaptopAktif(baru.getPeminjam().id()) >= kuotaLaptop()) {
+            throw new KuotaHabisException(baru.getPeminjam().id(), kuotaLaptop());
+        }
+        tambah(baru);
+    }
+
+    private long jumlahLaptopAktif(String idPeminjam) {
+        return daftar.stream()
+                .filter(p -> p.getPeminjam().id().equals(idPeminjam))
+                .filter(p -> p.getAset() instanceof Laptop)
+                .filter(p -> p.getStatus() == StatusPeminjaman.DISETUJUI
+                        || p.getStatus() == StatusPeminjaman.DIPINJAM)
+                .count();
     }
 }
