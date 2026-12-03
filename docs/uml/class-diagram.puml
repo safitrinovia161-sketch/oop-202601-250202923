@@ -1,0 +1,179 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+hide empty members
+
+title Class Diagram Aset-Pinjam
+
+package "id.ac.upb.asetpinjam.config" {
+  
+  class Varian <<final>> {
+    - {static} DENDA_PER_HARI : int[]
+    - {static} BATAS_DURASI_JAM : int[]
+    - {static} KUOTA_LAPTOP : int[]
+    - {static} aktif : Varian
+    + nim : String {readOnly}
+    + nama : String {readOnly}
+    + dendaPerHari : int {readOnly}
+    + batasDurasiJam : int {readOnly}
+    + kuotaLaptop : int {readOnly}
+    - Varian(nim : String, nama : String)
+    + {static} dariNim(nim : String, nama : String) : Varian
+    + {static} aktif() : Varian
+  }
+}
+
+package "id.ac.upb.asetpinjam.model" {
+  abstract class Aset {
+    - kode : String
+    - nama : String
+    - status : StatusAset = TERSEDIA
+    - kondisi : Kondisi = BAIK
+    + Aset(kode : String, nama : String)
+    + getKode() : String
+    + getNama() : String
+    + getStatus() : StatusAset
+    + getKondisi() : Kondisi
+    + setNama(nama : String) : void
+    + setStatus(status : StatusAset) : void
+    + setKondisi(kondisi : Kondisi) : void
+    + bisaDipinjam() : boolean
+    + getJenis() : JenisAset
+    {abstract} + hitungDenda(hariTerlambat : int) : long
+    # hitungDenda(hariTerlambat : int, pengali : int) : long
+  }
+  class Laptop {
+    - spesifikasi : String
+    - nomorInventaris : String
+    + Laptop(kode : String, nama : String, spesifikasi : String, nomorInventaris : String)
+    + getSpesifikasi() : String
+    + getNomorInventaris() : String
+    + getJenis() : JenisAset
+    + hitungDenda(hariTerlambat : int) : long
+  }
+  class Ruang {
+    - kapasitas : int
+    + Ruang(kode : String, nama : String, kapasitas : int)
+    + getKapasitas() : int
+    + getJenis() : JenisAset
+    + hitungDenda(hariTerlambat : int) : long
+  }
+  class AlatLab {
+    - laboratorium : String
+    - tingkatRisiko : TingkatRisiko
+    + AlatLab(kode : String, nama : String, laboratorium : String, tingkatRisiko : TingkatRisiko)
+    + getLaboratorium() : String
+    + getTingkatRisiko() : TingkatRisiko
+    + getJenis() : JenisAset
+    + hitungDenda(hariTerlambat : int) : long
+  }
+  class Peminjaman {
+    - id : String {readOnly}
+    - peminjam : Peminjam {readOnly}
+    - aset : Aset {readOnly}
+    - mulai : LocalDateTime {readOnly}
+    - selesai : LocalDateTime {readOnly}
+    - status : StatusPeminjaman = DIAJUKAN
+    + Peminjaman(id : String, peminjam : Peminjam, aset : Aset, mulai : LocalDateTime, selesai : LocalDateTime)
+    + getId() : String
+    + getPeminjam() : Peminjam
+    + getAset() : Aset
+    + getMulai() : LocalDateTime
+    + getSelesai() : LocalDateTime
+    + getStatus() : StatusPeminjaman
+    + setStatusDariPenyimpanan(status : StatusPeminjaman) : void
+    + ubahStatus(baru : StatusPeminjaman) : void
+  }
+  class Peminjam <<record>> {
+    + id : String
+    + nama : String
+    + Peminjam(id : String, nama : String)
+    + id() : String
+    + nama() : String
+  }
+  enum JenisAset {
+    RUANG
+    LAPTOP
+    ALAT_LAB
+  }
+  enum Kondisi {
+    BAIK
+    RUSAK_RINGAN
+    RUSAK_BERAT
+  }
+  enum StatusAset {
+    TERSEDIA
+    DIPINJAM
+    RUSAK
+  }
+  enum StatusPeminjaman {
+    DIAJUKAN
+    DISETUJUI
+    DITOLAK
+    DIBATALKAN
+    DIPINJAM
+    TERLAMBAT
+    DIKEMBALIKAN
+  }
+  enum TingkatRisiko {
+    RENDAH
+    SEDANG
+    TINGGI
+  }
+}
+
+package "id.ac.upb.asetpinjam.kontrak" {
+  interface DapatDipinjam {
+    + bisaDipinjam() : boolean
+  }
+  interface AturanDenda {
+    + hitung(aset : Aset, hariTerlambat : int) : long
+  }
+}
+
+package "id.ac.upb.asetpinjam.katalog" {
+  class KatalogAset {
+    - daftar : List<Aset>
+    + tambah(aset : Aset) : void
+    + semua() : List<Aset>
+    + cari(kata : String) : List<Aset>
+    + cari(kata : String, jenis : JenisAset) : List<Aset>
+  }
+}
+
+package "id.ac.upb.asetpinjam.jadwal" {
+  class JadwalPeminjaman {
+    - daftar : List<Peminjaman>
+    - kuotaLaptop : int
+    + JadwalPeminjaman(kuotaLaptop : int)
+    # kuotaLaptop() : int
+    # daftarMutable() : List<Peminjaman>
+    + tambah(p : Peminjaman) : void
+    + bentrok(baru : Peminjaman) : boolean
+    + semuaUrutMulai() : List<Peminjaman>
+    + perAset() : Map<String, List<Peminjaman>>
+    + hapus(id : String) : boolean
+    + ajukan(baru : Peminjaman) : void
+  }
+}
+
+Aset ..|> DapatDipinjam
+Laptop --|> Aset
+Ruang --|> Aset
+AlatLab --|> Aset
+Aset --> JenisAset : getJenis()
+Aset --> StatusAset : status
+Aset --> Kondisi : kondisi
+AlatLab --> TingkatRisiko : tingkatRisiko
+Peminjaman "0..*" --> "1" Peminjam : peminjam
+Peminjaman "0..*" --> "1" Aset : aset
+Peminjaman --> StatusPeminjaman : status
+KatalogAset "1" --> "0..*" Aset : daftar
+JadwalPeminjaman "1" --> "0..*" Peminjaman : daftar
+AturanDenda ..> Aset : parameter
+Aset ..> Varian : tarif denda
+
+
+@enduml
+

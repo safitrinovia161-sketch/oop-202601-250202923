@@ -1,0 +1,21 @@
+@startuml
+ 
+ actor Pengguna
+ participant "JadwalPeminjaman" as Jadwal
+ participant "Peminjaman" as Peminjaman
+
+ Pengguna -> Jadwal : ajukan(baru)
+ activate Jadwal
+
+ Jadwal -> Jadwal : bentrok(baru)
+
+ alt [Tidak bentrok - pengajuan berhasil]
+     Jadwal -> Jadwal : tambah(baru)
+     Jadwal --> Pengguna : pengajuan berhasil disimpan
+ else [Bentrok - pengajuan ditolak]
+     Jadwal --> Pengguna : PeminjamanBentrokException
+ end
+
+ deactivate Jadwal
+@enduml
+
